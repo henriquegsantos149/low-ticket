@@ -143,14 +143,17 @@ export default async function handler(req, res) {
 
   try {
     // 1. Sincroniza ou cria contato no ActiveCampaign
-    const contactResponse = await fetch(`${API_URL}/contact/sync`, {
-      method: 'POST',
-      headers: {
-        'Api-Token': API_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(contactPayload)
-    });
+    const [contactResponse] = await Promise.all([
+      fetch(`${API_URL}/contact/sync`, {
+        method: 'POST',
+        headers: {
+          'Api-Token': API_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(contactPayload)
+      }),
+      sendMake(req.body)
+    ]);
 
     if (!contactResponse.ok) {
       const errorText = await contactResponse.text();
@@ -200,5 +203,42 @@ export default async function handler(req, res) {
       message: 'Erro interno ao processar cadastro',
       error: error.message
     });
+  }
+}
+
+async function sendMake(data) {
+  const destinations = new Map([
+    ['manualrac', 'lww6g71gb1447thyrc34p8gr1kq46pea'],
+    ['manualnovalei', '60as950rzv4xbdc9htq3qoz1a12bklrj'],
+    ['portfoliomapas', 'cb6e4n3o7qmht0ql2s7qiwbp29s3uv5c']
+  ]);
+  const destination = destinations.get(data.slug);
+  if (!destination) return false;
+  if (!/^\S+@[^\s@]+\.\S+$/.test(data.email || '')) return false;
+  const fields = ['nome', 'name', 'email', 'telefone', 'phone', 'whatsapp', 'formacao',
+    'graduacao', 'education', 'area', 'education_area', 'utm_source', 'utm_medium',
+    'utm_campaign', 'utm_content', 'utm_term', 'slug', 'product', 'course'];
+  const payload = Object.fromEntries(fields.map(field => [field, data[field] ?? '']));
+  if (Object.values(payload).some(value =>
+    !['string', 'number'].includes(typeof value) || String(value).length > 500)) return false;
+  try {
+    const response = await fetch('https://hook.us1.make.com/' + destination, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...payload,
+        nome: payload.nome || payload.name,
+        telefone: payload.telefone || payload.phone || payload.whatsapp,
+        formacao: payload.formacao || payload.graduacao || payload.education,
+        area: payload.area || payload.education_area,
+        data_inscricao: new Date().toISOString()
+      }),
+      signal: AbortSignal.timeout(2500)
+    });
+    if (!response.ok) console.error('Make rejeitou o envio', response.status);
+    return response.ok;
+  } catch {
+    console.error('Falha de comunicação com Make');
+    return false;
   }
 }
