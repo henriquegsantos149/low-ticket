@@ -10,9 +10,9 @@ const productName = products[slug] || 'Manual Prático de Remediação de Áreas
 
 // Checkout correspondente a cada produto após o envio do formulário.
 const checkoutUrls = {
-  manualrac: 'https://pay.voompcreators.com.br/uDAgJWa68i6pHG7O',
+  manualrac: 'https://pay.voompcreators.com.br/uDAgJWa68i6pHG7O/offer/WwR16t',
   manualnovalei: 'https://pay.voompcreators.com.br/tuSuOtvaE8wL9lWO',
-  portfoliomapas: 'https://pay.voompcreators.com.br/dRmd5sf0091rJi5l'
+  portfoliomapas: 'https://pay.voompcreators.com.br/dRmd5sf0091rJi5l/offer/kPtMOH'
 };
 
 // Helper para capturar e persistir UTMs da URL
